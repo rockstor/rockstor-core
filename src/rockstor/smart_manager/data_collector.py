@@ -1,5 +1,5 @@
 """
-Copyright (joint work) 2024 The Rockstor Project <https://rockstor.com>
+Copyright (joint work) 2026 The Rockstor Project <https://rockstor.com>
 
 Rockstor is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published
@@ -47,14 +47,6 @@ from django.conf import settings  # noqa E402
 
 django.setup()
 
-from system.pinmanager import (
-    has_pincard,
-    username_to_uid,  # noqa E402
-    email_notification_enabled,
-    reset_random_pins,
-    generate_otp,
-)
-
 from system.osi import uptime, kernel_info, get_byid_name_map, run_command  # noqa E402
 from datetime import datetime, timedelta, timezone  # noqa E402
 import time  # noqa E402
@@ -93,152 +85,6 @@ class RockstorIO(socketio.Namespace):
             self.threads[sid].append(thread)
         else:
             self.threads[sid] = [thread]
-
-
-class PincardManagerNamespace(RockstorIO):
-    def on_connect(self, sid, environ):
-
-        self.aw = APIWrapper()
-        self.emit(
-            "pincardwelcome",
-            {
-                "key": "pincardManager:pincardwelcome",
-                "data": "Welcome to Rockstor PincardManager",
-            },
-        )
-
-    def on_disconnect(self, sid):
-
-        self.pins_user_uname = None
-        self.pins_user_uid = None
-        self.pins_check = None
-        self.pass_reset_time = None
-        self.otp = "none"
-        self.cleanup(sid)
-
-    def on_generatepincard(self, sid, uid):
-        def create_pincard(uid):
-
-            try:
-                url = "pincardmanager/create/%s" % uid
-                new_pincard = self.aw.api_call(
-                    url, data=None, calltype="post", save_error=False
-                )
-                self.emit(
-                    "newpincard",
-                    {"key": "pincardManager:newpincard", "data": new_pincard},
-                )
-            except Exception as e:
-                logger.error(
-                    "Failed to create Pincard with exception: %s" % e.__str__()
-                )
-
-        self.spawn(create_pincard, sid, uid)
-
-    def on_haspincard(self, sid, user):
-        def check_has_pincard(user):
-
-            pins = []
-            otp = False
-            self.pins_check = []
-            self.otp = "none"
-            # Convert from username to uid and if user exist check for
-            # pincardManager We don't tell to frontend if a user exists or not
-            # to avoid exposure to security flaws/brute forcing etc
-            uid = username_to_uid(user)
-            user_exist = True if uid is not None else False
-            user_has_pincard = False
-            # If user exists we check if has a pincard
-            if user_exist:
-                user_has_pincard = has_pincard(uid)
-            # If user is root / uid 0 we check also if email notifications are
-            # enabled If not user won't be able to reset password with pincard
-            if uid == 0:
-                user_has_pincard = (
-                    user_has_pincard and email_notification_enabled()
-                )  # noqa E501
-
-            if user_has_pincard:
-                self.pins_user_uname = user
-                self.pins_user_uid = uid
-                pins = reset_random_pins(uid)
-                for pin in pins:
-                    self.pins_check.append(pin["pin_number"])
-
-                # Set current time, user will have max 3 min to reset password
-                self.pass_reset_time = datetime.now()
-
-                if uid == 0:
-                    self.otp = generate_otp(user)
-                    otp = True
-
-            self.emit(
-                "haspincard",
-                {
-                    "key": "pincardManager:haspincard",
-                    "has_pincard": user_has_pincard,
-                    "pins_check": pins,
-                    "otp": otp,
-                },
-            )
-
-        self.spawn(check_has_pincard, sid, user)
-
-    def on_passreset(self, sid, pinlist, otp="none"):
-        def password_reset(pinlist, otp):
-
-            reset_status = False
-            reset_response = None
-
-            # On pass reset first we check for otp If not required none = none,
-            # otherwhise sent val has to match stored one
-            if otp == self.otp:
-
-                # If otp is ok we check for elapsed time to be < 3 mins
-                elapsed_time = (
-                    datetime.now() - self.pass_reset_time
-                ).total_seconds()  # noqa E501
-                if elapsed_time < 180:
-
-                    # If received pins equal expected pins, check for values
-                    # via reset_password func
-                    if all(int(key) in self.pins_check for key in pinlist):
-                        data = {"uid": self.pins_user_uid, "pinlist": pinlist}
-                        url = "pincardmanager/reset/%s" % self.pins_user_uname
-                        headers = {"content-type": "application/json"}
-                        reset_data = self.aw.api_call(
-                            url,
-                            data=data,
-                            calltype="post",
-                            headers=headers,
-                            save_error=False,
-                        )
-                        reset_response = reset_data["response"]
-                        reset_status = reset_data["status"]
-                    else:
-                        reset_response = (
-                            "Received pins set differs from "
-                            "expected one. Password reset "
-                            "denied"
-                        )
-                else:
-                    reset_response = (
-                        "Pincard 3 minutes reset time has "
-                        "expired. Password reset denied"
-                    )
-            else:
-                reset_response = "Sent OTP doesn't match. Password reset denied"
-
-            self.emit(
-                "passresetresponse",
-                {
-                    "key": "pincardManager:passresetresponse",
-                    "response": reset_response,
-                    "status": reset_status,
-                },
-            )
-
-        self.spawn(password_reset, sid, pinlist, otp)
 
 
 class LogManagerNamespace(RockstorIO):
@@ -303,6 +149,7 @@ class LogManagerNamespace(RockstorIO):
         self.emit(
             "logwelcome",
             {"key": "logManager:logwelcome", "data": "Welcome to Rockstor LogManager"},
+            to=sid,
         )
         self.spawn(self.find_rotating_logs, sid)
 
@@ -446,6 +293,7 @@ class LogManagerNamespace(RockstorIO):
                         "recipient": recipient,
                     },
                 },
+                to=sid,
             )
 
         self.spawn(logs_downloader, sid, logs_queued, recipient)
@@ -538,6 +386,7 @@ class LogManagerNamespace(RockstorIO):
                             "content_size": log_contentsize,
                         },
                     },
+                    to=sid,
                 )
                 gevent.sleep(reader_sleep)
 
@@ -572,6 +421,7 @@ class LogManagerNamespace(RockstorIO):
                             "content_size": 1,
                         },
                     },
+                    to=sid,
                 )
 
         log_path = self.build_log_path(logfile)
@@ -585,7 +435,9 @@ class LogManagerNamespace(RockstorIO):
         def file_size(logfile):
 
             file_size = path.getsize(self.build_log_path(logfile))
-            self.emit("logsize", {"key": "logManager:logsize", "data": file_size})
+            self.emit(
+                "logsize", {"key": "logManager:logsize", "data": file_size}, to=sid
+            )
 
         self.spawn(file_size, sid, logfile)
 
@@ -764,9 +616,11 @@ class NetworkWidgetNamespace(RockstorIO):
                     if interface in prev_stats:
                         data = list(
                             map(
-                                lambda x, y: float(x) / interval
-                                if x < y
-                                else (float(x) - float(y)) / interval,
+                                lambda x, y: (
+                                    float(x) / interval
+                                    if x < y
+                                    else (float(x) - float(y)) / interval
+                                ),
                                 cur_stats[interface],
                                 prev_stats[interface],
                             )
@@ -891,7 +745,9 @@ class ServicesNamespace(RockstorIO):
     start = False
 
     def on_connect(self, sid, environ):
-        self.emit("connected", {"key": "services:connected", "data": "connected"})
+        self.emit(
+            "connected", {"key": "services:connected", "data": "connected"}, to=sid
+        )
         self.start = True
         self.spawn(self.send_service_statuses, sid)
 
@@ -929,7 +785,9 @@ class SysinfoNamespace(RockstorIO):
     def on_connect(self, sid, environ):
 
         self.aw = APIWrapper()
-        self.emit("connected", {"key": "sysinfo:connected", "data": "connected"})
+        self.emit(
+            "connected", {"key": "sysinfo:connected", "data": "connected"}, to=sid
+        )
         self.start = True
         self.spawn(self.update_storage_state, sid)
         self.spawn(self.update_check, sid)
@@ -1042,7 +900,10 @@ class SysinfoNamespace(RockstorIO):
                 self.aw.api_call(
                     "commands/update", data=None, calltype="post", save_error=False
                 )
-                self.emit("yum_updates", {"key": "sysinfo:yum_updates", "data": data})
+                self.emit(
+                    "yum_updates", {"key": "sysinfo:yum_updates", "data": data}, to=sid
+                )
+                gevent.sleep(3600)
             except Exception as e:
                 logger.error("Unable to perform Package Updates: %s" % e.__str__())
 
@@ -1144,14 +1005,19 @@ def main():
         NetworkWidgetNamespace("/network_widget"),
         DisksWidgetNamespace("/disk_widget"),
         LogManagerNamespace("/logmanager"),
-        PincardManagerNamespace("/pincardmanager"),
     ]
     # async_mode "threading" invokes simple-websocket.
     # https://python-socketio.readthedocs.io/en/latest/server.html#standard-threads
     # This did not allow us to removes gevent's monkey patching.
-    sio_server = socketio.Server(async_mode="threading", cors_allowed_origins='*', logger=False, engineio_logger=False)
+    # https://python-socketio.readthedocs.io/en/stable/api_server.html
+    # Defaults to same origin only by default:
+    sio_server = socketio.Server(
+        async_mode="threading", logger=False, engineio_logger=False
+    )
     for namespace in sio_namespaces:
         sio_server.register_namespace(namespace)
     app = socketio.Middleware(sio_server)
     logger.debug("Python-socketio listening on port http://127.0.0.1:8001")
-    pywsgi.WSGIServer(('', 8001), app).serve_forever()
+    # https://www.gevent.org/api/gevent.pywsgi.html
+    # https://github.com/gevent/gevent/blob/master/examples/wsgiserver.py
+    pywsgi.WSGIServer(("127.0.0.1", 8001), app).serve_forever()

@@ -1,5 +1,5 @@
 """
-Copyright (joint work) 2024 The Rockstor Project <https://rockstor.com>
+Copyright (joint work) 2026 The Rockstor Project <https://rockstor.com>
 
 Rockstor is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published
@@ -58,13 +58,6 @@ class UserTests(APITestMixin):
         cls.patch_getpwnam = patch("pwd.getpwnam")
         cls.mock_getpwnam = cls.patch_getpwnam.start()
         cls.mock_getpwnam.return_value = 1, 2, 3, 5
-
-        # Mock out username_to_uid to return None for now to avoid triggering
-        # issues in that code, N.B. it also calls getpwnam (see last mock).
-        # TODO: Add specific tests for pincode generation and delete.
-        cls.patch_username_to_uid = patch("system.pinmanager.username_to_uid")
-        cls.mock_username_to_uid = cls.patch_username_to_uid.start()
-        cls.mock_username_to_uid.return_value = None
 
         cls.patch_useradd = patch("storageadmin.views.user.useradd")
         cls.mock_useradd = cls.patch_useradd.start()

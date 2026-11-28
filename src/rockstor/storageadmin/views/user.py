@@ -1,5 +1,5 @@
 """
-Copyright (joint work) 2024 The Rockstor Project <https://rockstor.com>
+Copyright (joint work) 2026 The Rockstor Project <https://rockstor.com>
 
 Rockstor is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published
@@ -26,7 +26,6 @@ from storageadmin.models import User, Group
 import rest_framework_custom as rfc
 from system.users import useradd, usermod, userdel, smbpasswd, add_ssh_key, update_shell
 import pwd
-from system.pinmanager import username_to_uid, flush_pincard
 from system.ssh import is_pub_key
 from storageadmin.views.ug_helpers import combined_users, combined_groups
 import logging
@@ -341,9 +340,6 @@ class UserDetailView(UserMixin, rfc.GenericView):
                     and not User.objects.filter(gid=gid).exists()
                 ):
                     g.delete()
-
-            # When user deleted destroy all Pincard entries
-            flush_pincard(username_to_uid(username))
 
             try:
                 userdel(username)

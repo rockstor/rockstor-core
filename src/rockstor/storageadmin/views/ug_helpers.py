@@ -1,5 +1,5 @@
 """
-Copyright (joint work) 2024 The Rockstor Project <https://rockstor.com>
+Copyright (joint work) 2026 The Rockstor Project <https://rockstor.com>
 
 Rockstor is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published
@@ -19,7 +19,6 @@ from storageadmin.models import (
     User,
     Group,
 )
-from system.pinmanager import pincard_states
 from system.users import get_users, get_groups
 
 
@@ -58,7 +57,6 @@ def combined_users():
                         go.save()
                         uo.group = go
             uo.save()
-            uo.pincard_allowed, uo.has_pincard = pincard_states(uo)
             users.append(uo)
 
         except User.DoesNotExist:
@@ -70,7 +68,6 @@ def combined_users():
                 admin=False,
             )
             temp_uo.managed_user = False
-            temp_uo.pincard_allowed, temp_uo.has_pincard = pincard_states(temp_uo)
             users.append(temp_uo)
 
     for u in User.objects.all():
