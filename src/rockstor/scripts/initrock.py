@@ -201,7 +201,7 @@ def init_update_issue(log):
             if ipaddr is not None:
                 port_str = ""
                 if port != 443:
-                    port_str = F":{port}"
+                    port_str = f":{port}"
                 ifo.write(f"Rockstor Web-UI: https://{ipaddr}{port_str}\n\n")
             else:
                 for number in ipaddr_list:
