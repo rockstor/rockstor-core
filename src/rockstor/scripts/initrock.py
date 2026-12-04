@@ -141,7 +141,7 @@ def inet_addrs(interface=None):
     if interface is not None:
         cmd.append(interface)
     o, _, _ = run_command(cmd)
-    ipaddr_list = []
+    ipaddr_list: list[str] = []
     for l in o:
         if re.match("inet ", l.strip()) is not None:
             inet_fields = l.split()
@@ -201,15 +201,13 @@ def init_update_issue(log):
             if ipaddr is not None:
                 port_str = ""
                 if port != 443:
-                    port_str = ":{0}".format(port)
-                ifo.write(
-                    "web-ui is accessible with this link: "
-                    "https://{0}{1}\n\n".format(ipaddr, port_str)
-                )
+                    port_str = F":{port}"
+                ifo.write(f"Rockstor Web-UI: https://{ipaddr}{port_str}\n\n")
             else:
-                ifo.write("web-ui is accessible with the following links:\n")
-                for i in ipaddr_list:
-                    ifo.write("https://{0}\n".format(i))
+                for number in ipaddr_list:
+                    if number == "127.0.0.1":
+                        continue
+                    ifo.write(f"Rockstor Web-UI: https://{number}\n\n")
     return ipaddr
 
 
