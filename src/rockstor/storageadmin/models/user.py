@@ -1,5 +1,5 @@
 """
-Copyright (joint work) 2024 The Rockstor Project <https://rockstor.com>
+Copyright (joint work) 2026 The Rockstor Project <https://rockstor.com>
 
 Rockstor is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published
@@ -73,22 +73,6 @@ class User(models.Model):
     @managed_user.setter
     def managed_user(self, val, *args, **kwargs):
         self.editable = val
-
-    @property
-    def has_pincard(self, *args, **kwargs):
-        return getattr(self, "pincard_exist", False)
-
-    @has_pincard.setter
-    def has_pincard(self, val, *args, **kwargs):
-        self.pincard_exist = val
-
-    @property
-    def pincard_allowed(self, *args, **kwargs):
-        return getattr(self, "pincard_enabled", "no")
-
-    @pincard_allowed.setter
-    def pincard_allowed(self, val, *args, **kwargs):
-        self.pincard_enabled = val
 
     class Meta:
         app_label = "storageadmin"

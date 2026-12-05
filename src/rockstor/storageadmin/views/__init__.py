@@ -1,5 +1,5 @@
 """
-Copyright (joint work) 2024 The Rockstor Project <https://rockstor.com>
+Copyright (joint work) 2026 The Rockstor Project <https://rockstor.com>
 
 Rockstor is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published
@@ -68,4 +68,3 @@ from storageadmin.views.update_subscription import (
     UpdateSubscriptionListView,  # noqa F401
     UpdateSubscriptionDetailView,
 )  # noqa F401
-from storageadmin.views.pincard import PincardView  # noqa F401

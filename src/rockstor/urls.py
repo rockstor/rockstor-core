@@ -57,7 +57,6 @@ from storageadmin.views import (
     GroupListView,
     GroupDetailView,
     UserDetailView,
-    PincardView,
     UpdateSubscriptionListView,
     RockOnView,
 )
@@ -137,11 +136,6 @@ urlpatterns = [
     re_path(r"^api/config-backup/file-upload$", ConfigBackupUpload.as_view()),
     re_path(r"^api/email$", EmailClientView.as_view()),
     re_path(r"^api/email/(?P<command>.*)$", EmailClientView.as_view()),
-    # Pincard
-    re_path(
-        r"^api/pincardmanager/(?P<command>create|reset)/(?P<user>\w+)$",
-        PincardView.as_view(),
-    ),
     # update subscription
     re_path(r"^api/update-subscriptions$", UpdateSubscriptionListView.as_view()),
     re_path(

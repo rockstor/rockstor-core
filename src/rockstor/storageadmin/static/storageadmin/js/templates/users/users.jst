@@ -1,6 +1,6 @@
 <script>
 /*
-* Copyright (joint work) 2024 The Rockstor Project <https://rockstor.com>
+* Copyright (joint work) 2026 The Rockstor Project <https://rockstor.com>
 *
 * Rockstor is free software; you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published
@@ -60,35 +60,3 @@
       </table>
 </div> <!-- col-md-12 -->
 </div> <!-- row -->
-
-<!-- Preload Rockcost Pincard background image-->
-<img style="visibility: hidden; display: none;" id="canvas_background" src="static/storageadmin/img/rockstor-sticker.png">
-
-<div id="pincard-modal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
-  <div class="modal-dialog" style="width: 350px;">
-    <div class="modal-content">
-      <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-        <h4 id="myModalLabel">SAVE NOW - CANNOT BE VIEWED AGAIN</h4>
-        <h5>Pincard for user <span id="pincard_user" style="font-style: italic; font-weight: bold;"></span></h5>
-      </div>
-      <div class="modal-body">
-        <div class="messages"></div>
-        <p style="text-align: center;">
-		<canvas id="Pincard_canvas" width="324" height="204"></canvas>
-		</p>
-		<p style="text-align: justify; font-size: small;">
-		<strong>Right click on image and select 'Save Image As...'.</strong>
-		<hr>
-		Pincard is in <a href="https://en.wikipedia.org/wiki/ISO/IEC_7810"
-		target="_blank">ISO/IEC 7810 ID-1</a> format (85.60x53.98mm on a 96 dpi monitor),
-		compatible with ID-1 card size.
-		</p>
-		<hr>
-		<strong>Or/and highlight and copy-paste the below text version.</strong>
-		<br/><br/>
-		<p style="text-align: justify; font-size: small; font-weight: bold;" id="pins_list"></p>
-      </div>
-    </div>
-  </div>
-</div>
